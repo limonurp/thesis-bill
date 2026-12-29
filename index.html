@@ -51,6 +51,7 @@ input[type=file]{font-size:13px;padding:4px}
 .sigs{display:grid;grid-template-columns:repeat(3,1fr);gap:9mm;margin-top:20mm;text-align:center;font-size:13px}
 .sigs>div{border-top:1.3px solid #000;padding-top:3px;line-height:1.4}
 .sigs .none{border:0}
+.sigs .named{position:relative}.sigs .nm{position:absolute;left:0;right:0;bottom:100%;padding-bottom:3px;line-height:1.25}
 .stamp{width:25mm;height:21mm;border:1.2px dashed #777;color:#666;font-size:11px;display:grid;place-items:center;text-align:center}
 .foot{border-top:1.3px solid #000;font-size:11.5px;padding-top:4px;margin-top:5mm}
 .first{display:flex;flex-direction:column;padding-bottom:17mm}
@@ -169,7 +170,7 @@ function renderPages(){
  <tr class="tot"><td>মোট</td><td>:</td><td>${money(T.total)}</td></tr></table>
  ${f(['৯. স্নাতক শিক্ষার্থী/সুপারভাইজার (স্নাতকোত্তর)-এর ব্যাংক হিসাব নম্বরঃ','<b class="acc">'+e('bank')+'</b>'])}<div>জনতা ব্যাংক লিঃ কুয়েট কর্পোরেট শাখা, খুলনা।</div>
  ${f(['১০. বর্তমান ঠিকানা, মোবাইল নম্বর এবং ইমেইলঃ',[e('address'),e('mobile'),e('email')].filter(Boolean).join('; ')])}
- <div class="sigs" style="margin-top:15mm"><div>শিক্ষার্থীর স্বাক্ষর ও তারিখ</div><div>সুপারভাইজার এর নাম, স্বাক্ষর ও তারিখ<br>${e('supervisor')}</div><div>বিভাগীয় প্রধানের স্বাক্ষর ও সীল<br>${e('head')}</div></div>
+ <div class="sigs" style="margin-top:15mm"><div>শিক্ষার্থীর স্বাক্ষর ও তারিখ</div><div class="named"><span class="nm">${e("supervisor")}</span>সুপারভাইজার এর নাম, স্বাক্ষর ও তারিখ</div><div>বিভাগীয় প্রধানের স্বাক্ষর ও সীল</div></div>
  <div class="sigs" style="margin-top:auto;padding-top:3mm;align-items:end"><div class="none">${stamp}</div><div>পরিচালক (গবেষণা ও সম্প্রসারণ)</div><div>ভাইস-চ্যান্সেলর</div></div>
  <div class="foot">**স্নাতক শিক্ষার্থীদের বিলের অর্থ নিজ একাউন্টে জমা হবে। স্নাতকোত্তর শিক্ষার্থীদের বিলের অর্থ সংশ্লিষ্ট সুপারভাইজার এর একাউন্টে জমা হবে। এই বিষয়ে যে কোন তথ্য বিশ্ববিদ্যালয়ের ওয়েবসাইট অথবা পরিচালক (গ ও স) এর অফিস হতে পাওয়া যাবে। ২৪/১২/১৭ তে অনুষ্ঠিত ৫৮তম সিন্ডিকেটে অনুমোদিত।</div><div class="mysign">${s.sign?`<img src="${esc(s.sign)}" alt="স্বাক্ষর">`:''}</div></div>`;
  D.v.forEach((v,i)=>{h+=`<div class="page"><h3>ভাউচার ${bn(i+1)}</h3><p class="c">${esc(CATS.find(c=>c[0]===v.cat)[1])}${v.desc?': '+esc(v.desc):''}${v.no?' (রসিদ নং '+esc(v.no)+')':''}<br><b>${money(num(v.amt))} টাকা (${words(num(v.amt))} টাকা মাত্র)</b></p>${shot(v.img,150,165,'আসল রসিদ এখানে সংযুক্ত করুন')}<div style="margin-top:4mm">${stamp}</div>${sigs()}</div>`});
