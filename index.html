@@ -35,6 +35,9 @@ input[type=file]{font-size:13px;padding:4px}
 #checks b.sum{color:var(--ink);font-size:20px;display:block}
 #msg{color:#a11;font-size:14px}
 /* paper */
+.pick{position:relative;cursor:pointer}
+.page .f .pick{white-space:nowrap}
+.pick svg{position:absolute;left:50%;bottom:calc(100% - 2px);width:14px;height:11px;margin-left:-7px;overflow:visible;pointer-events:none}
 .page{width:210mm;height:297mm;margin:0 auto 18px;background:#fff;color:#000;padding:14mm 16mm;position:relative;overflow:hidden;box-shadow:0 1px 6px #0003;font-size:14.5px;line-height:1.45}
 .page h3{text-align:center;margin:0;font-size:22px}
 .c{text-align:center}
@@ -97,6 +100,7 @@ const FIELDS=[
  ['শিক্ষার্থী ও গবেষণা',[['nameBn','নাম (বাংলা)'],['nameEn','নাম (English)'],['program','প্রোগ্রাম'],['roll','রোল নম্বর'],['session','বর্ষ/সেশন'],['term','টার্ম/সেমিস্টার'],['dept','বিভাগ'],['hall','হল'],['title','গবেষণার শিরোনাম','wide']]],
  ['অনুমোদন, ব্যাংক ও যোগাযোগ',[['fy','অর্থ বছর'],['order','অফিস আদেশ/CASR সভা নং'],['orderDate','তারিখ (অফিস আদেশ)'],['alloc','বরাদ্দের পরিমাণ (টাকা)','','num'],['drawn','এ যাবৎ উত্তোলিত (টাকা)','','num'],['bank','ব্যাংক হিসাব নম্বর'],['address','বর্তমান ঠিকানা','wide'],['mobile','মোবাইল'],['email','ইমেইল'],['supervisor','সুপারভাইজারের নাম'],['head','বিভাগীয় প্রধানের নাম']]]
 ];
+const PICKS={level:['স্নাতক / স্নাতকোত্তর','স্নাতক','স্নাতকোত্তর'],work:['প্রজেক্ট / থিসিস','প্রজেক্ট','থিসিস']};
 const REQUIRED=['nameBn','program','roll','session','term','dept','hall','title','bank','address','mobile','supervisor','head'];
 const blank=()=>({s:{},v:[],w:[]});
 const sample=()=>({s:{nameBn:'নমুনা শিক্ষার্থী',nameEn:'Sample Student',program:'B.URP',roll:'0000001',session:'২০২৩-২০২৪, ৪র্থ',term:'২য়',dept:'ইউ. আর. পি.',hall:'নমুনা হল',title:'Sample Thesis Title: Land Use Change along the Coast',bank:'0000000000000',address:'নমুনা ঠিকানা, খুলনা',mobile:'01XXXXXXXXX',email:'student@example.com',supervisor:'নমুনা সুপারভাইজার',head:'নমুনা বিভাগীয় প্রধান'},
@@ -132,7 +136,8 @@ function renderForm(){
  const inp=(p,k,l,cls='',val='',mode='')=>`<label class="${cls}">${l}<input data-p="${p}" data-k="${k}" value="${esc(val)}" ${mode?'inputmode="numeric"':''}></label>`;
  const file=(p,k,l,has)=>`<label class="wide">${l}${has?' (যুক্ত আছে ✔)':''}<input type="file" accept="image/*" data-p="${p}" data-k="${k}"></label>`;
  const info=FIELDS.map(([h,fs])=>`<section><h2>${h}</h2><div class="grid">${fs.map(([k,l,c,m])=>inp('s',k,l,c,D.s[k],m)).join('')}</div></section>`);
- $('#form').innerHTML=info[0]+`
+ const picks=`<section><h2>বিলের ধরন</h2><div class="grid">${Object.entries(PICKS).map(([k,[l,...o]])=>`<label>${l}<select data-p="s" data-k="${k}"><option value="">নির্বাচন করুন</option>${o.map(x=>`<option ${D.s[k]===x?'selected':''}>${x}</option>`).join('')}</select></label>`).join('')}</div></section>`;
+ $('#form').innerHTML=picks+info[0]+`
  <section><h2>ভাউচার</h2><p class="hint">প্রতিটি আসল রসিদ একবার যোগ করুন। খাতভিত্তিক যোগফল ফরমে নিজে বসবে।</p>
  ${D.v.map((v,i)=>`<div class="row"><div class="top">ভাউচার ${bn(i+1)}<button class="btn small" data-del="v${i}" aria-label="ভাউচার ${bn(i+1)} মুছুন">মুছুন</button></div><div class="grid">
   <label>খাত<select data-p="v${i}" data-k="cat">${CATS.map(([k,l])=>`<option value="${k}" ${k===v.cat?'selected':''}>${l}</option>`).join('')}</select></label>
@@ -152,10 +157,11 @@ const shot=(src,w,h,t)=>`<div class="shot ${src?'has':''}" style="width:${w}mm;h
 function sigs(){const s=D.s;return `<div class="sigs"><div>Paid by me<br>${esc(s.nameEn||s.nameBn)}<br>Roll: ${esc(s.roll)}</div><div>Sign of Thesis Supervisor<br>${esc(s.supervisor)}</div><div>Sign of Dept. Head<br>${esc(s.head)}</div></div>`}
 function renderPages(){
  const s=D.s,T=totals(),e=k=>esc(s[k]),m=n=>n?money(n):'';
+ const pk=(k,x)=>`<span class="pick" data-pick="${k}" data-val="${x}">${x}${s[k]===x?'<svg viewBox="0 0 17 14" aria-label="টিক"><path d="M2 8l4 4L15 1" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}</span>`;
  const f=(...a)=>`<div class="f">${a.map(([l,v,g])=>`<span>${l}</span><i style="flex:${g||1}">${v}</i>`).join('')}</div>`;
  const r=(l,n,sub)=>`<tr><td class="${sub?'sub':''}">${l}</td><td>:</td><td>${n}</td></tr>`;
  let h=`<div class="page first"><img class="logo" src="${LOGO}" alt="KUET লোগো"><h3>খুলনা প্রকৌশল ও প্রযুক্তি বিশ্ববিদ্যালয়</h3><div class="c">খুলনা-৯২০৩, বাংলাদেশ</div>
- <div class="c" style="margin-top:8px"><b>স্নাতক/স্নাতকোত্তর প্রজেক্ট/থিসিস এর গবেষণা খরচের বিল</b><br>(অর্থ বছরঃ ${e('fy')||'........................'})</div>
+ <div class="c" style="margin-top:8px"><b>${pk('level','স্নাতক')}/${pk('level','স্নাতকোত্তর')} ${pk('work','প্রজেক্ট')}/${pk('work','থিসিস')} এর গবেষণা খরচের বিল</b><br>(অর্থ বছরঃ ${e('fy')||'........................'})</div>
  ${f(['১. শিক্ষার্থীর নামঃ',e('nameBn'),2],['প্রোগ্রাম',e('program')])}
  ${f(['২. রোল নম্বরঃ',e('roll')],['বর্ষ/সেশন',e('session'),1.4],['টার্ম/সেমিস্টার',e('term'),.7])}
  ${f(['৩. বিভাগঃ',e('dept')],['হলঃ',e('hall'),1.3])}
@@ -168,7 +174,7 @@ function renderPages(){
  ${r('৪. আন্তর্জাতিক কনফারেন্স (বাংলাদেশে অনুষ্ঠিত)','')}${r('রেজিস্ট্রেশন ফি',m(T.c.conf),1)}${r('যাতায়াত (বাস/ট্রেনের প্রকৃত খরচ)',m(T.c.travel),1)}
  ${r('৫. থিসিস প্রিন্টিং এবং বাইন্ডিং',m(T.c.print))}${r('৬. বিবিধ (খরচের ধরন উল্লেখপূর্বক)'+(T.survey?' - সার্ভে':''),m(T.c.misc))}
  <tr class="tot"><td>মোট</td><td>:</td><td>${money(T.total)}</td></tr></table>
- ${f(['৯. স্নাতক শিক্ষার্থী/সুপারভাইজার (স্নাতকোত্তর)-এর ব্যাংক হিসাব নম্বরঃ','<b class="acc">'+e('bank')+'</b>'])}<div>জনতা ব্যাংক লিঃ কুয়েট কর্পোরেট শাখা, খুলনা।</div>
+ ${f([`৯. ${pk('level','স্নাতক')} শিক্ষার্থী/সুপারভাইজার (${pk('level','স্নাতকোত্তর')})-এর ব্যাংক হিসাব নম্বরঃ`,'<b class="acc">'+e('bank')+'</b>'])}<div>জনতা ব্যাংক লিঃ কুয়েট কর্পোরেট শাখা, খুলনা।</div>
  ${f(['১০. বর্তমান ঠিকানা, মোবাইল নম্বর এবং ইমেইলঃ',[e('address'),e('mobile'),e('email')].filter(Boolean).join('; ')])}
  <div class="sigs" style="margin-top:15mm"><div>শিক্ষার্থীর স্বাক্ষর ও তারিখ</div><div class="named"><span class="nm">${e("supervisor")}</span>সুপারভাইজার এর নাম, স্বাক্ষর ও তারিখ</div><div>বিভাগীয় প্রধানের স্বাক্ষর ও সীল</div></div>
  <div class="sigs" style="margin-top:auto;padding-top:3mm;align-items:end"><div class="none">${stamp}</div><div>পরিচালক (গবেষণা ও সম্প্রসারণ)</div><div>ভাইস-চ্যান্সেলর</div></div>
@@ -234,6 +240,7 @@ $('#form').addEventListener('click',ev=>{const b=ev.target.closest('button');if(
  else if(b.dataset.add==='w')D.w.push({name:'',roll:'',t:'',f:''});
  else if(b.dataset.del)D[b.dataset.del[0]].splice(+b.dataset.del.slice(1),1);
  all()});
+$('#pages').addEventListener('click',ev=>{const t=ev.target.closest('[data-pick]');if(!t)return;const {pick,val}=t.dataset;D.s[pick]=D.s[pick]===val?'':val;all()});
 $('#sample').onclick=()=>{if(confirm('এখনকার তথ্য মুছে নমুনা তথ্য বসবে। চালাবেন?')){D=sample();all()}};
 $('#clear').onclick=()=>{if(confirm('এখনকার সব তথ্য মুছে যাবে। চালাবেন?')){D=blank();all()}};
 $('#print').onclick=()=>print();
