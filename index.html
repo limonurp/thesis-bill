@@ -34,6 +34,15 @@ input[type=file]{font-size:13px;padding:4px}
 #checks ul{margin:4px 0 0;padding-left:20px}
 #checks b.sum{color:var(--ink);font-size:20px;display:block}
 #msg{color:#a11;font-size:14px}
+.up{display:inline-block;margin-left:6px;padding:0 8px;border-radius:10px;background:#dff3e7;color:#0b6b3a;font-weight:700}
+#todo{position:fixed;right:28px;bottom:16px;z-index:6;width:300px;border:1px solid #e8c48f;border-radius:10px;background:var(--warnbg);color:var(--warn);font-size:13.5px;box-shadow:0 4px 16px #0003}
+#todo:not([open]){width:auto}
+#todo summary{padding:8px 14px;font-weight:700;cursor:pointer}
+#todo ul{margin:0;padding:0 14px 10px 32px;max-height:32vh;overflow:auto}
+#phone{width:min(340px,calc(100vw - 32px));border:0;border-radius:12px;padding:18px;text-align:center;color:var(--ink)}
+#phone::backdrop{background:#0008}
+#phone .x{float:right;border:0;background:none;font-size:20px;line-height:1;padding:8px;margin:-8px -8px 0 0;cursor:pointer}
+#phone p{margin:8px 0 16px;clear:both;font-size:16px}
 /* paper */
 .pick{position:relative;cursor:pointer}
 .page .f .pick{white-space:nowrap}
@@ -71,7 +80,7 @@ input[type=file]{font-size:13px;padding:4px}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#left,#right{height:auto;border:0}#right{padding:12px}}
 @page{size:A4;margin:0}
 @media print{
- body{background:#fff}header.bar,#left{display:none!important}
+ body{background:#fff}header.bar,#left,#todo,#phone{display:none!important}
  main{display:block}#right{padding:0;height:auto;overflow:visible}
  #pages{zoom:1!important}
  .page{margin:0;box-shadow:none;break-after:page;break-inside:avoid}.page:last-child{break-after:auto}
@@ -93,8 +102,11 @@ input[type=file]{font-size:13px;padding:4px}
  </div>
  <div id="right"><div id="pages"></div></div>
 </main>
+<details id="todo" open hidden><summary></summary><ul></ul></details>
+<dialog id="phone" aria-labelledby="phoneText"><form method="dialog"><button class="x" aria-label="বন্ধ করুন">✕</button><p id="phoneText">ভালোভাবে ব্যবহার ও ভালো অভিজ্ঞতার জন্য ওয়েবসাইটটি পিসি বা ল্যাপটপে খুলুন।</p><button class="btn main">ঠিক আছে</button></form></dialog>
 <script>
 const KEY='thesis-bill-v1';
+const PHONE=/Mobi/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)<600);
 const CATS=[['raw','কাঁচামাল'],['equip','যন্ত্রপাতি'],['labour','লেবার এবং অন্যান্য'],['conf','কনফারেন্স রেজিস্ট্রেশন ফি'],['travel','কনফারেন্স যাতায়াত'],['print','থিসিস প্রিন্টিং এবং বাইন্ডিং'],['misc','বিবিধ']];
 const FIELDS=[
  ['শিক্ষার্থী ও গবেষণা',[['nameBn','নাম (বাংলা)'],['nameEn','নাম (English)'],['program','প্রোগ্রাম'],['roll','রোল নম্বর'],['session','বর্ষ/সেশন'],['term','টার্ম/সেমিস্টার'],['dept','বিভাগ'],['hall','হল'],['title','গবেষণার শিরোনাম','wide']]],
@@ -134,7 +146,7 @@ function totals(){
 
 function renderForm(){
  const inp=(p,k,l,cls='',val='',mode='')=>`<label class="${cls}">${l}<input data-p="${p}" data-k="${k}" value="${esc(val)}" ${mode?'inputmode="numeric"':''}></label>`;
- const file=(p,k,l,has)=>`<label class="wide">${l}${has?' (যুক্ত আছে ✔)':''}<input type="file" accept="image/*" data-p="${p}" data-k="${k}"></label>`;
+ const file=(p,k,l,has)=>`<label class="wide">${l}${has?`<span class="up">✔ ${target(p).up?.[k]?'Updated':'Done'}</span>`:''}<input type="file" accept="image/*" data-p="${p}" data-k="${k}"></label>`;
  const info=FIELDS.map(([h,fs])=>`<section><h2>${h}</h2><div class="grid">${fs.map(([k,l,c,m])=>inp('s',k,l,c,D.s[k],m)).join('')}</div></section>`);
  const picks=`<section><h2>বিলের ধরন</h2><div class="grid">${Object.entries(PICKS).map(([k,[l,...o]])=>`<label>${l}<select data-p="s" data-k="${k}"><option value="">নির্বাচন করুন</option>${o.map(x=>`<option ${D.s[k]===x?'selected':''}>${x}</option>`).join('')}</select></label>`).join('')}</div></section>`;
  $('#form').innerHTML=picks+info[0]+`
@@ -196,13 +208,19 @@ function renderChecks(){
  const bad=(x,l)=>{if(Number.isNaN(parse(x)))out.push(l+': টাকার অঙ্ক ঠিক নয়, পূর্ণ সংখ্যা দিন')};
  const miss=REQUIRED.filter(k=>!String(s[k]||'').trim());
  if(miss.length)out.push('পূরণ বাকি: '+miss.map(k=>L[k]).join(', '));
+ const unpicked=Object.keys(PICKS).filter(k=>!s[k]);
+ if(unpicked.length)out.push('নির্বাচন বাকি: '+unpicked.map(k=>PICKS[k][0]).join(', '));
  const demo=sample().s,left=['nameBn','nameEn','roll','hall','title','bank','address','mobile','email','supervisor','head'].filter(k=>s[k]&&s[k]===demo[k]);
  if(left.length)out.push('নমুনা তথ্য বদলান: '+left.map(k=>L[k]).join(', '));
  bad(s.alloc,'বরাদ্দ');bad(s.drawn,'উত্তোলিত');
  D.v.forEach((v,i)=>{const l='ভাউচার '+bn(i+1);bad(v.amt,l);if(parse(v.amt)===0)out.push(l+': টাকা দেওয়া হয়নি');if(!v.img)out.push(l+': রসিদের ছবি নেই')});
  D.w.forEach((w,i)=>{const l='সার্ভেয়ার '+bn(i+1);bad(w.t,l);bad(w.f,l);if(!wt(w))out.push(l+': টাকা দেওয়া হয়নি');if(!w.name||!w.roll)out.push(l+': নাম বা রোল নেই');if(!w.front||!w.back)out.push(l+': আইডি কার্ডের ছবি বাকি')});
+ if(!s.sign)out.push('ভেরিফিকেশন স্বাক্ষর: ছবি বাকি');
  if(num(s.alloc)&&num(s.drawn)+T.total>num(s.alloc))out.push(`বরাদ্দের চেয়ে ${money(num(s.drawn)+T.total-num(s.alloc))} টাকা বেশি`);
  if(!T.total)out.push('কোনো খরচ যোগ হয়নি');
+ const todo=$('#todo');todo.hidden=PHONE||!out.length;
+ todo.querySelector('summary').textContent=`জমার আগে ঠিক করুন (${bn(out.length)}টি বাকি)`;
+ todo.querySelector('ul').innerHTML=out.map(x=>`<li>${esc(x)}</li>`).join('');
  const el=$('#checks');el.className=out.length?'':'ok';
  el.innerHTML=`<b class="sum">মোট ${money(T.total)} টাকা</b>`+(out.length?`জমার আগে ঠিক করুন:<ul>${out.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'সব তথ্য আছে। প্রিন্ট করে স্বাক্ষর, সীল ও স্ট্যাম্প নিন।');
 }
@@ -233,7 +251,7 @@ async function cleanSign(file){
 }
 $('#form').addEventListener('input',ev=>{const t=ev.target;if(!t.dataset.p||t.type==='file')return;target(t.dataset.p)[t.dataset.k]=t.value;update()});
 $('#form').addEventListener('change',async ev=>{const t=ev.target;if(t.type!=='file'||!t.files[0])return;const o=target(t.dataset.p);
- try{o[t.dataset.k]=await (t.dataset.k==='sign'?cleanSign:shrink)(t.files[0]);all()}catch(e){$('#msg').textContent=e.message==='no ink'?'ছবিতে স্বাক্ষর পাওয়া যায়নি। আরও স্পষ্ট ছবি দিন।':'ছবিটি খোলা যায়নি। JPG বা PNG দিন।'}});
+ try{const k=t.dataset.k,img=await (k==='sign'?cleanSign:shrink)(t.files[0]);o.up={...o.up,[k]:!!o[k]};o[k]=img;all()}catch(e){$('#msg').textContent=e.message==='no ink'?'ছবিতে স্বাক্ষর পাওয়া যায়নি। আরও স্পষ্ট ছবি দিন।':'ছবিটি খোলা যায়নি। JPG বা PNG দিন।'}});
 $('#form').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
  if(b.dataset.unsign)delete D.s.sign;
  else if(b.dataset.add==='v')D.v.push({cat:'raw',amt:'',desc:'',no:''});
@@ -247,6 +265,7 @@ $('#print').onclick=()=>print();
 const fit=()=>{const r=$('#right'),st=getComputedStyle(r);$('#pages').style.zoom=Math.min(1,(r.clientWidth-parseFloat(st.paddingLeft)*2)/794)};
 new ResizeObserver(fit).observe($('#right'));
 all();fit();
+if(PHONE)$('#phone').showModal();
 </script>
 </body>
 </html>
