@@ -130,7 +130,7 @@ function totals(){
 
 function renderForm(){
  const inp=(p,k,l,cls='',val='',mode='')=>`<label class="${cls}">${l}<input data-p="${p}" data-k="${k}" value="${esc(val)}" ${mode?'inputmode="numeric"':''}></label>`;
- const file=(p,k,l,has)=>`<label class="wide">${l}${has?' (যুক্ত আছে)':''}<input type="file" accept="image/*" data-p="${p}" data-k="${k}"></label>`;
+ const file=(p,k,l,has)=>`<label class="wide">${l}${has?' (যুক্ত আছে ✔)':''}<input type="file" accept="image/*" data-p="${p}" data-k="${k}"></label>`;
  const info=FIELDS.map(([h,fs])=>`<section><h2>${h}</h2><div class="grid">${fs.map(([k,l,c,m])=>inp('s',k,l,c,D.s[k],m)).join('')}</div></section>`);
  $('#form').innerHTML=info[0]+`
  <section><h2>ভাউচার</h2><p class="hint">প্রতিটি আসল রসিদ একবার যোগ করুন। খাতভিত্তিক যোগফল ফরমে নিজে বসবে।</p>
